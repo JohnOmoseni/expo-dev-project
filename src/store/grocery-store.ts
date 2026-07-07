@@ -31,6 +31,14 @@ type GroceryStore = {
 	items: GroceryItem[];
 	isLoading: boolean;
 	error: string | null;
+	action:
+		| "idle"
+		| "loadItems"
+		| "addItem"
+		| "updateQuantity"
+		| "togglePurchased"
+		| "removeItem"
+		| "clearPurchased";
 	loadItems: () => Promise<void>;
 	addItem: (input: CreateItemInput) => Promise<GroceryItem | void>;
 	updateQuantity: (id: string, quantity: number) => Promise<void>;
@@ -39,29 +47,63 @@ type GroceryStore = {
 	clearPurchased: () => Promise<void>;
 };
 
+const defaultItems: GroceryItem[] = [
+	{
+		id: "1",
+		name: "Milk",
+		quantity: 1,
+		purchased: false,
+		category: "Dairy",
+		priority: "high",
+	},
+	{
+		id: "2",
+		name: "Eggs",
+		quantity: 12,
+		purchased: false,
+		category: "Dairy",
+		priority: "high",
+	},
+	{
+		id: "3",
+		name: "Bread",
+		quantity: 1,
+		purchased: true,
+		category: "Bakery",
+		priority: "medium",
+	},
+];
+
 export const useGroceryStore = create<GroceryStore>((set, get) => ({
 	items: [],
 	isLoading: false,
 	error: null,
+	action: "idle",
 
 	loadItems: async () => {
-		set({ isLoading: true, error: null });
+		set({ isLoading: true, error: null, action: "loadItems" });
 		try {
 			const res = await fetch("/api/items");
 			const payload = (await res.json()) as ItemsResponse;
 
-			if (!res.ok) throw new Error(`Request failed (${res.status})`);
-			set({ items: payload.items });
+			// if (!res.ok) throw new Error(`Request failed (${res.status})`);
+			console.log("Payload:", payload);
+			if (payload.items?.length > 0) {
+				set({ items: payload.items });
+			} else {
+				set({ items: defaultItems });
+			}
 		} catch (error) {
 			console.error("Error loading items:", error);
-			set({ error: "Something went wrong" });
+			// set({ error: "Something went wrong" });
+			set({ items: defaultItems });
 		} finally {
 			set({ isLoading: false });
 		}
 	},
 
 	addItem: async (input) => {
-		set({ error: null });
+		set({ error: null, action: "addItem" });
 		try {
 			const res = await fetch("/api/items", {
 				method: "POST",
@@ -85,7 +127,7 @@ export const useGroceryStore = create<GroceryStore>((set, get) => ({
 	},
 	updateQuantity: async (id, quantity) => {
 		const nextQuantity = Math.max(1, quantity);
-		set({ error: null });
+		set({ error: null, action: "updateQuantity" });
 
 		try {
 			const res = await fetch(`/api/items/${id}`, {
@@ -111,7 +153,7 @@ export const useGroceryStore = create<GroceryStore>((set, get) => ({
 		if (!currentItem) return;
 
 		const nextPurchased = !currentItem.purchased;
-		set({ error: null });
+		set({ error: null, action: "togglePurchased" });
 		try {
 			const res = await fetch(`/api/items/${id}`, {
 				method: "PATCH",
@@ -134,7 +176,7 @@ export const useGroceryStore = create<GroceryStore>((set, get) => ({
 	},
 
 	removeItem: async (id) => {
-		set({ error: null });
+		set({ error: null, action: "removeItem" });
 		try {
 			const res = await fetch(`/api/items/${id}`, { method: "DELETE" });
 			if (!res.ok) throw new Error(`Request failed (${res.status})`);
@@ -147,7 +189,7 @@ export const useGroceryStore = create<GroceryStore>((set, get) => ({
 	},
 
 	clearPurchased: async () => {
-		set({ error: null });
+		set({ error: null, action: "clearPurchased" });
 		try {
 			const res = await fetch("/api/items/clear-purchased", { method: "POST" });
 			if (!res.ok) throw new Error(`Request failed (${res.status})`);

@@ -1,5 +1,5 @@
+import { cn } from "@/lib/utils";
 import { isIos } from "@/src/constants";
-import { cn } from "@/src/lib/utils";
 import { Eye, EyeOff } from "lucide-react-native";
 import React, { useState } from "react";
 import {
@@ -74,8 +74,8 @@ export const InputField = ({
 							className={cn(
 								"h-[54px] pl-3.5",
 								"focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px]",
-								leftIcon && "pl-10",
-								rightIcon && "pr-10",
+								leftIcon ? "pl-10" : "",
+								rightIcon ? "pr-10" : "",
 								inputClassName,
 							)}
 						/>
